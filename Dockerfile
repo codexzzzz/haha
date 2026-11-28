@@ -4,6 +4,7 @@ FROM python:3.11-slim-bookworm
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     g++ \
+    gcc \
     make \
     cmake \
     libssl-dev \
@@ -14,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Сборка zsign штатными средствами репозитория (или рекурсивный g++ как запасной вариант)
+# Сборка zsign с включением C++ (.cpp) и C (.c) исходников minizip
 RUN git clone --depth 1 https://github.com/zhlynn/zsign.git /tmp/zsign \
     && cd /tmp/zsign \
     && if [ -f "CMakeLists.txt" ]; then \
@@ -22,9 +23,9 @@ RUN git clone --depth 1 https://github.com/zhlynn/zsign.git /tmp/zsign \
        elif [ -f "Makefile" ]; then \
          make -j"$(nproc)" && cp zsign /usr/local/bin/zsign; \
        elif [ -d "src" ]; then \
-         g++ $(find src -name "*.cpp") -Isrc -Isrc/common -Isrc/third-party/minizip -lcrypto -lz -pthread -O3 -o /usr/local/bin/zsign; \
+         g++ $(find src -name "*.cpp") $(find src -name "*.c") -Isrc -Isrc/common -Isrc/third-party/minizip -lcrypto -lz -pthread -O3 -o /usr/local/bin/zsign; \
        else \
-         g++ $(find . -maxdepth 3 -name "*.cpp") -lcrypto -lz -pthread -O3 -o /usr/local/bin/zsign; \
+         g++ $(find . -maxdepth 3 -name "*.cpp") $(find . -maxdepth 3 -name "*.c") -lcrypto -lz -pthread -O3 -o /usr/local/bin/zsign; \
        fi \
     && chmod +x /usr/local/bin/zsign \
     && rm -rf /tmp/zsign
