@@ -7,20 +7,26 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     make \
     cmake \
     libssl-dev \
+    zlib1g-dev \
     unzip \
     zip \
     ca-certificates \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Сборка zsign (исходники в актуальном репозитории zhlynn/zsign находятся в src/ и src/common/)
+# Сборка zsign штатными средствами репозитория (или рекурсивный g++ как запасной вариант)
 RUN git clone --depth 1 https://github.com/zhlynn/zsign.git /tmp/zsign \
     && cd /tmp/zsign \
-    && if [ -d "src" ]; then \
-         g++ src/*.cpp src/common/*.cpp -Isrc -lcrypto -O3 -o /usr/local/bin/zsign; \
+    && if [ -f "CMakeLists.txt" ]; then \
+         cmake -B build && cmake --build build -j"$(nproc)" && cp build/zsign /usr/local/bin/zsign; \
+       elif [ -f "Makefile" ]; then \
+         make -j"$(nproc)" && cp zsign /usr/local/bin/zsign; \
+       elif [ -d "src" ]; then \
+         g++ $(find src -name "*.cpp") -Isrc -Isrc/common -Isrc/third-party/minizip -lcrypto -lz -pthread -O3 -o /usr/local/bin/zsign; \
        else \
-         g++ *.cpp common/*.cpp -lcrypto -O3 -o /usr/local/bin/zsign; \
+         g++ $(find . -maxdepth 3 -name "*.cpp") -lcrypto -lz -pthread -O3 -o /usr/local/bin/zsign; \
        fi \
+    && chmod +x /usr/local/bin/zsign \
     && rm -rf /tmp/zsign
 
 WORKDIR /app
