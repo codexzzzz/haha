@@ -13,10 +13,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Сборка zsign из исходников (быстрый и надежный подписыватель IPA для Linux)
-RUN git clone https://github.com/zhlynn/zsign.git /tmp/zsign \
+# Сборка zsign (исходники в актуальном репозитории zhlynn/zsign находятся в src/ и src/common/)
+RUN git clone --depth 1 https://github.com/zhlynn/zsign.git /tmp/zsign \
     && cd /tmp/zsign \
-    && g++ *.cpp common/*.cpp -lcrypto -O3 -o /usr/local/bin/zsign \
+    && if [ -d "src" ]; then \
+         g++ src/*.cpp src/common/*.cpp -Isrc -lcrypto -O3 -o /usr/local/bin/zsign; \
+       else \
+         g++ *.cpp common/*.cpp -lcrypto -O3 -o /usr/local/bin/zsign; \
+       fi \
     && rm -rf /tmp/zsign
 
 WORKDIR /app
